@@ -1,0 +1,4 @@
+model,best_cv_f1,training_seconds,best_params
+Random Forest Tuned,0.6846113136326213,421.62820056000055,"{""model__max_depth"": 24, ""model__max_features"": null, ""model__min_samples_leaf"": 2, ""model__min_samples_split"": 4, ""model__n_estimators"": 414}"
+Decision Tree Tuned,0.6922598337279571,4.999217182999928,"{""model__criterion"": ""log_loss"", ""model__max_depth"": null, ""model__min_samples_leaf"": 6, ""model__min_samples_split"": 15}"
+SVM Tuned,0.6879222480474957,769.103939353,"{""model__C"": 0.115279871282324, ""model__gamma"": ""auto"", ""model__kernel"": ""linear""}"
