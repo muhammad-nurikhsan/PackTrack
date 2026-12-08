@@ -1,0 +1,46 @@
+{
+  "dataset_handle": "prachi13/customer-analytics",
+  "target_column": "Reached.on.Time_Y.N",
+  "target_labels": {
+    "0": "Paket tiba tepat waktu",
+    "1": "Paket terlambat"
+  },
+  "feature_columns": [
+    "Warehouse_block",
+    "Mode_of_Shipment",
+    "Customer_care_calls",
+    "Customer_rating",
+    "Cost_of_the_Product",
+    "Prior_purchases",
+    "Product_importance",
+    "Gender",
+    "Discount_offered",
+    "Weight_in_gms",
+    "Cost_per_gram"
+  ],
+  "numeric_features": [
+    "Customer_care_calls",
+    "Customer_rating",
+    "Cost_of_the_Product",
+    "Prior_purchases",
+    "Discount_offered",
+    "Weight_in_gms",
+    "Cost_per_gram"
+  ],
+  "categorical_features": [
+    "Warehouse_block",
+    "Mode_of_Shipment",
+    "Product_importance",
+    "Gender"
+  ],
+  "test_size": 0.2,
+  "random_state": 42,
+  "cross_validation": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+  "tuning_scoring": "f1",
+  "sklearn_version": "1.7.1",
+  "models": [
+    "Random Forest Tuned",
+    "Decision Tree Tuned",
+    "SVM Tuned"
+  ]
+}
