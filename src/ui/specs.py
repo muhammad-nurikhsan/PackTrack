@@ -58,7 +58,7 @@ def render_specs_view() -> None:
     st.write("")
     s_left, s_right = st.columns([1.15, 1.0])
     with s_left:
-        with st.container(border=True):
+        with st.container(border=True, key="card_specs_data"):
             st.markdown("##### :material/schema: Spesifikasi Dataset & Model")
             st.markdown(
                 f"""
@@ -72,7 +72,7 @@ def render_specs_view() -> None:
                 st.markdown(f"- **{m_name}:** {m_desc}")
 
     with s_right:
-        with st.container(border=True):
+        with st.container(border=True, key="card_specs_team"):
             cards_html = "".join(
                 f'<div class="team-card">'
                 f'<div class="team-left">'
@@ -89,7 +89,7 @@ def render_specs_view() -> None:
             st.markdown(
                 f"""
                 <div class="team-head-row">
-                    <span style="font-size:1.0rem; font-weight:700; color:#F8FAFC;">Tim Pengembang</span>
+                    <span class="team-title">Tim Pengembang</span>
                     <span class="team-class-pill">Pembelajaran Mesin RA</span>
                 </div>
                 {cards_html}

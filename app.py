@@ -13,31 +13,52 @@ from src.ui.dispatch import render_dispatch_view
 from src.ui.lab import render_lab_view
 from src.ui.manifest import render_manifest_view
 from src.ui.specs import render_specs_view
-from src.ui.styles import CUSTOM_CSS, NAV_ITEMS, SVG_BRAND
+from src.ui.styles import (
+    NAV_ITEMS,
+    SVG_BRAND,
+    get_custom_css,
+    get_theme_mode,
+    sync_native_streamlit_theme,
+    toggle_theme_mode,
+)
 
-# Top Shell: Brand Header + Segmented Navigation Bar
+# Top Shell: Brand Header + Theme Toggle + Segmented Navigation Bar
 # ---------------------------------------------------------------------------
 def render_top_shell() -> str:
-    st.markdown(
-        f"""
-        <div class="topbar">
-            <div class="brand-left">
-                <div class="brand-icon-box">{SVG_BRAND}</div>
-                <div>
-                    <div class="brand-name">PackTrack</div>
-                    <div class="brand-tagline">Sistem Intelijen Risiko SLA & Pengiriman Logistik</div>
+    mode = get_theme_mode()
+    bar_col, toggle_col = st.columns([5.35, 0.85], vertical_alignment="center")
+    with bar_col:
+        st.markdown(
+            f"""
+            <div class="topbar">
+                <div class="brand-left">
+                    <div class="brand-icon-box">{SVG_BRAND}</div>
+                    <div>
+                        <div class="brand-name">PackTrack</div>
+                        <div class="brand-tagline">Sistem Intelijen Risiko SLA & Pengiriman Logistik</div>
+                    </div>
+                </div>
+                <div class="topbar-badges">
+                    <span class="sys-badge"><span class="sys-dot"></span>Mesin Inferensi Aktif</span>
+                    <span class="sys-badge">3 Model Terkalibrasi</span>
+                    <span class="sys-badge">10.999 Riwayat Resi</span>
                 </div>
             </div>
-            <div class="topbar-badges">
-                <span class="sys-badge"><span class="sys-dot"></span>Mesin Inferensi Aktif</span>
-                <span class="sys-badge">3 Model Terkalibrasi</span>
-                <span class="sys-badge">10.999 Riwayat Resi</span>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+            """,
+            unsafe_allow_html=True,
+        )
 
+    with toggle_col:
+        st.button(
+            "Light" if mode == "dark" else "Dark",
+            icon=":material/light_mode:" if mode == "dark" else ":material/dark_mode:",
+            on_click=toggle_theme_mode,
+            width="stretch",
+            key="btn_theme_toggle",
+            help="Beralih antara tampilan Mode Gelap dan Mode Terang.",
+        )
+
+    st.write("")
     selected = st.segmented_control(
         "Navigasi Modul",
         options=list(NAV_ITEMS.keys()),
@@ -60,7 +81,8 @@ def main() -> None:
         layout="wide",
         initial_sidebar_state="collapsed",
     )
-    st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+    st.markdown(get_custom_css(), unsafe_allow_html=True)
+    sync_native_streamlit_theme()
 
     active_view = render_top_shell()
 

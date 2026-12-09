@@ -47,7 +47,7 @@ def render_manifest_view() -> None:
     b_th_num = float(st.session_state.get("cfg_batch_th_val", 0.45))
     cutoff_btn_label = f"Cutoff: {b_th_num:.2f}" if b_th_on else "Cutoff: Default"
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_manifest_tb"):
         tb_model, tb_up, tb_th, tb_rst = st.columns(
             [1.5, 0.85, 0.9, 0.85],
             vertical_alignment="center",
