@@ -5,11 +5,11 @@ Aplikasi web berbasis **Streamlit** untuk memprediksi risiko keterlambatan pengi
 ## Tim Pengembang
 | Nama | NIM | Peran |
 |---|---|---|
-| Muhammad Nurikhsan | 123140057 | Anggota 2 — Preprocessing Pipeline & Feature Engineering |
-| Refi Ikhsanti | 123140126 | Anggota 4 — Model Evaluation & Metrics Analysis |
-| Choirunnisa Syawaldina | 123140136 | Anggota 5 — Web Platform Architecture & ML Integration |
-| Keira Lakeisha Fachra Fuady | 123140142 | Anggota 3 — Model Training & Hyperparameter Tuning |
-| Aryasatya Widyatna Akbar | 123140164 | Anggota 1 — Dataset Curation & Exploratory Data Analysis |
+| Muhammad Nurikhsan | 123140057 | Preprocessing Pipeline & Feature Engineering |
+| Refi Ikhsanti | 123140126 | Model Evaluation & Metrics Analysis |
+| Choirunnisa Syawaldina | 123140136 | Web Platform Architecture & ML Integration |
+| Keira Lakeisha Fachra Fuady | 123140142 | Model Training & Hyperparameter Tuning |
+| Aryasatya Widyatna Akbar | 123140164 | Dataset Curation & Exploratory Data Analysis |
 
 ## Sumber & Deskripsi Dataset
 - **Sumber:** Kaggle — *E-Commerce Shipping Data* by Prachi Gopaldasani
