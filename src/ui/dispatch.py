@@ -46,6 +46,7 @@ from src.ui.styles import (
     SVG_CHECK,
     _section_header,
     _style_fig,
+    get_active_palette,
 )
 
 # ---------------------------------------------------------------------------
@@ -104,7 +105,7 @@ def render_dispatch_view() -> None:
     ctrl_col, live_col = st.columns([1.0, 1.32], gap="medium")
 
     with ctrl_col:
-        with st.container(border=True):
+        with st.container(border=True, key="card_dispatch_ctrl"):
             st.markdown("##### :material/package_2: Parameter Kargo & Koridor")
             c_a, c_b = st.columns(2)
             mode_of_shipment = c_a.selectbox(
@@ -320,7 +321,7 @@ def render_dispatch_view() -> None:
                 </div>
                 <div class="sla-banner">
                     <span><strong>Rekomendasi Operasional:</strong> {action_txt}</span>
-                    <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:#94A3B8;">{policy_txt}</span>
+                    <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--text-muted);">{policy_txt}</span>
                 </div>
             </div>
             """,
@@ -329,6 +330,7 @@ def render_dispatch_view() -> None:
 
         g_col, c_col = st.columns([1.0, 1.05])
         with g_col:
+            pal = get_active_palette()
             prob_pct = round(primary.delay_probability * 100, 1)
             bar_clr = (
                 COLOR_DELAY
@@ -339,21 +341,21 @@ def render_dispatch_view() -> None:
                 go.Indicator(
                     mode="gauge+number",
                     value=prob_pct,
-                    number={"suffix": "%", "font": {"size": 36, "color": "#F8FAFC", "family": "JetBrains Mono"}},
-                    title={"text": "Probabilitas Terlambat", "font": {"size": 13, "color": "#94A3B8"}},
+                    number={"suffix": "%", "font": {"size": 36, "color": pal["plot_title"], "family": "JetBrains Mono"}},
+                    title={"text": "Probabilitas Terlambat", "font": {"size": 13, "color": pal["text_muted"]}},
                     gauge={
                         "axis": {"range": [0, 100], "tickwidth": 1},
                         "bar": {"color": bar_clr, "thickness": 0.32},
-                        "bgcolor": "#090D16",
+                        "bgcolor": pal["gauge_bg"],
                         "borderwidth": 1,
-                        "bordercolor": "#1F2937",
+                        "bordercolor": pal["gauge_border"],
                         "steps": [
                             {"range": [0, 40], "color": "rgba(16, 185, 129, 0.14)"},
                             {"range": [40, 70], "color": "rgba(245, 158, 11, 0.14)"},
                             {"range": [70, 100], "color": "rgba(244, 63, 94, 0.16)"},
                         ],
                         "threshold": {
-                            "line": {"color": "#F8FAFC", "width": 2},
+                            "line": {"color": pal["gauge_threshold"], "width": 2},
                             "thickness": 0.8,
                             "value": (primary.threshold_used * 100) if primary.threshold_used else 50.0,
                         },

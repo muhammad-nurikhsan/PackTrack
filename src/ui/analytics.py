@@ -17,6 +17,7 @@ from src.ui.styles import (
     _section_header,
     _stat_card,
     _style_fig,
+    get_theme_mode,
 )
 
 # ---------------------------------------------------------------------------
@@ -31,7 +32,7 @@ def render_analytics_view() -> None:
         "Eksplorasi interaktif 10.999 transaksi pengiriman lintas blok gudang, moda transportasi, dan rentang diskon.",
     )
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_analytics_flt"):
         f1, f2, f3, f4 = st.columns([1.0, 1.0, 1.0, 1.1])
         sel_modes = f1.multiselect(
             "Moda Transportasi",
@@ -144,10 +145,11 @@ def render_analytics_view() -> None:
                 color_discrete_map={"Terlambat (1)": COLOR_DELAY, "Tepat Waktu (0)": COLOR_SAFE},
                 labels={"Discount_offered": "Diskon Promo (%)"},
             )
+            vline_clr = "#D97706" if get_theme_mode() == "light" else "#FACC15"
             fig_disc.add_vline(
                 x=10.5,
                 line_dash="dash",
-                line_color="#FACC15",
+                line_color=vline_clr,
                 annotation_text="Ambang Kritis (>10%)",
             )
             _style_fig(fig_disc, height=360, title="Lonjakan Keterlambatan pada Diskon > 10%")
