@@ -46,6 +46,7 @@ from src.ui.styles import (
     SVG_CHECK,
     _section_header,
     _style_fig,
+    clean_html,
     get_active_palette,
 )
 
@@ -56,9 +57,9 @@ def render_dispatch_view() -> None:
     _init_state()
 
     _section_header(
-        "Meja Kerja Operasional Langsung",
-        "Inspeksi Risiko SLA Resi & Simulasi Rute Pengiriman",
-        "Pilih sampel resi aktif atau sesuaikan spesifikasi kargo untuk melihat estimasi risiko keterlambatan dan rekomendasi koridor secara real-time.",
+        "Prediksi Risiko Paket Satuan",
+        "Cek Potensi Keterlambatan Paket & Simulasi Jalur Kirim",
+        "Pilih sampel resi atau sesuaikan spesifikasi paket untuk melihat probabilitas keterlambatan dan perbandingan tiga model secara langsung.",
     )
 
     preset_keys = list(DEMO_PRESETS.keys())
@@ -69,7 +70,7 @@ def render_dispatch_view() -> None:
         else "Ambil Resi Acak Gudang"
     )
 
-    q1, q2, q3, q4 = st.columns(4)
+    q1, q2, q3, q4 = st.columns(4, gap="small")
     q1.button(
         "AWB-08841 • Promo Risiko Tinggi",
         icon=":material/warning:",
@@ -106,7 +107,7 @@ def render_dispatch_view() -> None:
 
     with ctrl_col:
         with st.container(border=True, key="card_dispatch_ctrl"):
-            st.markdown("##### :material/package_2: Parameter Kargo & Koridor")
+            st.markdown("##### :material/package_2: Spesifikasi Paket & Jalur Pengiriman")
             c_a, c_b = st.columns(2)
             mode_of_shipment = c_a.selectbox(
                 "Moda Transportasi",
@@ -188,7 +189,7 @@ def render_dispatch_view() -> None:
             )
 
             st.divider()
-            st.markdown("##### :material/memory: Kebijakan Mesin Keputusan")
+            st.markdown("##### :material/memory: Pengaturan Model Prediksi")
             selected_model = (
                 st.segmented_control(
                     "Model Prediksi Utama",
@@ -269,10 +270,20 @@ def render_dispatch_view() -> None:
     live_cpg = compute_cost_per_gram(cost_of_product, weight_in_gms)
 
     with live_col:
-        is_delayed = primary.predicted_class == 1
-        badge_cls = "badge-delay" if is_delayed else "badge-safe"
-        badge_svg = SVG_ALERT if is_delayed else SVG_CHECK
-        badge_txt = "Berpotensi Terlambat" if is_delayed else "Diprediksi Tepat Waktu"
+        if primary.risk_level == "Tinggi":
+            badge_cls = "badge-delay"
+            badge_svg = SVG_ALERT
+            badge_txt = "Delayed • Risiko Tinggi"
+        elif primary.risk_level == "Sedang":
+            badge_cls = "badge-warn"
+            badge_svg = SVG_ALERT
+            badge_txt = "At Risk • Risiko Sedang"
+        else:
+            badge_cls = "badge-safe"
+            badge_svg = SVG_CHECK
+            badge_txt = "On Time • Risiko Rendah"
+
+        pred_class_txt = "Terlambat (1)" if primary.predicted_class == 1 else "Tepat Waktu (0)"
         policy_txt = (
             f"Threshold {primary.threshold_used:.2f}"
             if primary.threshold_used is not None
@@ -280,203 +291,251 @@ def render_dispatch_view() -> None:
         )
 
         st.markdown(
-            f"""
-            <div class="waybill">
-                <div class="waybill-head">
-                    <span class="waybill-id">{st.session_state['active_awb']} // {primary.model_name.upper()}</span>
-                    <span class="{badge_cls}">{badge_svg} {badge_txt}</span>
+            clean_html(
+                f"""
+                <div class="waybill">
+                    <div class="waybill-head">
+                        <span class="waybill-id">{st.session_state['active_awb']} &bull; {primary.model_name.upper()}</span>
+                        <span class="{badge_cls}">{badge_svg} {badge_txt}</span>
+                    </div>
+                    <div class="waybill-corridor">
+                        <div>
+                            <div class="corridor-k">Gudang Asal</div>
+                            <div class="corridor-v">Gudang Blok {warehouse_block}</div>
+                        </div>
+                        <div>{SVG_ARROW}</div>
+                        <div>
+                            <div class="corridor-k">Jalur Pengiriman</div>
+                            <div class="corridor-v">{MODE_DISPLAY[mode_of_shipment]}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="corridor-k">Prediksi Kelas</div>
+                            <div class="corridor-v">{pred_class_txt}</div>
+                        </div>
+                    </div>
+                    <div class="waybill-specs">
+                        <div class="spec-box">
+                            <div class="spec-k">Berat</div>
+                            <div class="spec-v">{weight_in_gms:,} g</div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-k">Harga</div>
+                            <div class="spec-v">${cost_of_product}</div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-k">Diskon</div>
+                            <div class="spec-v">{discount_offered}%</div>
+                        </div>
+                        <div class="spec-box">
+                            <div class="spec-k">Cost / Gram</div>
+                            <div class="spec-v">${live_cpg:.4f}</div>
+                        </div>
+                    </div>
+                    <div class="sla-banner">
+                        <span><strong>Rekomendasi Operasional:</strong> {action_txt}</span>
+                        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--text-muted);">{policy_txt}</span>
+                    </div>
                 </div>
-                <div class="waybill-corridor">
-                    <div>
-                        <div class="corridor-k">Hub Asal</div>
-                        <div class="corridor-v">Gudang Blok {warehouse_block}</div>
-                    </div>
-                    <div>{SVG_ARROW}</div>
-                    <div>
-                        <div class="corridor-k">Jalur Distribusi</div>
-                        <div class="corridor-v">{MODE_DISPLAY[mode_of_shipment]}</div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div class="corridor-k">Level Risiko</div>
-                        <div class="corridor-v">{primary.risk_level}</div>
-                    </div>
-                </div>
-                <div class="waybill-specs">
-                    <div class="spec-box">
-                        <div class="spec-k">Berat</div>
-                        <div class="spec-v">{weight_in_gms:,} g</div>
-                    </div>
-                    <div class="spec-box">
-                        <div class="spec-k">Harga</div>
-                        <div class="spec-v">${cost_of_product}</div>
-                    </div>
-                    <div class="spec-box">
-                        <div class="spec-k">Diskon</div>
-                        <div class="spec-v">{discount_offered}%</div>
-                    </div>
-                    <div class="spec-box">
-                        <div class="spec-k">Cost / Gram</div>
-                        <div class="spec-v">${live_cpg:.4f}</div>
-                    </div>
-                </div>
-                <div class="sla-banner">
-                    <span><strong>Rekomendasi Operasional:</strong> {action_txt}</span>
-                    <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--text-muted);">{policy_txt}</span>
-                </div>
-            </div>
-            """,
+                """
+            ),
             unsafe_allow_html=True,
         )
 
-        g_col, c_col = st.columns([1.0, 1.05])
+        g_col, c_col = st.columns([1.0, 1.05], gap="small")
         with g_col:
-            pal = get_active_palette()
-            prob_pct = round(primary.delay_probability * 100, 1)
-            bar_clr = (
-                COLOR_DELAY
-                if primary.risk_level == "Tinggi"
-                else (COLOR_WARN if primary.risk_level == "Sedang" else COLOR_SAFE)
-            )
-            fig_gauge = go.Figure(
-                go.Indicator(
-                    mode="gauge+number",
-                    value=prob_pct,
-                    number={"suffix": "%", "font": {"size": 36, "color": pal["plot_title"], "family": "JetBrains Mono"}},
-                    title={"text": "Probabilitas Terlambat", "font": {"size": 13, "color": pal["text_muted"]}},
-                    gauge={
-                        "axis": {"range": [0, 100], "tickwidth": 1},
-                        "bar": {"color": bar_clr, "thickness": 0.32},
-                        "bgcolor": pal["gauge_bg"],
-                        "borderwidth": 1,
-                        "bordercolor": pal["gauge_border"],
-                        "steps": [
-                            {"range": [0, 40], "color": "rgba(16, 185, 129, 0.14)"},
-                            {"range": [40, 70], "color": "rgba(245, 158, 11, 0.14)"},
-                            {"range": [70, 100], "color": "rgba(244, 63, 94, 0.16)"},
-                        ],
-                        "threshold": {
-                            "line": {"color": pal["gauge_threshold"], "width": 2},
-                            "thickness": 0.8,
-                            "value": (primary.threshold_used * 100) if primary.threshold_used else 50.0,
-                        },
-                    },
+            with st.container(border=True, key="card_disp_gauge"):
+                pal = get_active_palette()
+                prob_pct = round(primary.delay_probability * 100, 1)
+                bar_clr = (
+                    COLOR_DELAY
+                    if primary.risk_level == "Tinggi"
+                    else (COLOR_WARN if primary.risk_level == "Sedang" else COLOR_SAFE)
                 )
-            )
-            _style_fig(fig_gauge, height=235)
-            st.plotly_chart(fig_gauge, width="stretch")
+                fig_gauge = go.Figure(
+                    go.Indicator(
+                        mode="gauge+number",
+                        value=prob_pct,
+                        number={"suffix": "%", "font": {"size": 34, "color": pal["plot_title"], "family": "JetBrains Mono"}},
+                        title={"text": "Probabilitas Terlambat", "font": {"size": 13, "color": pal["text_muted"]}},
+                        gauge={
+                            "axis": {"range": [0, 100], "tickwidth": 1},
+                            "bar": {"color": bar_clr, "thickness": 0.32},
+                            "bgcolor": pal["gauge_bg"],
+                            "borderwidth": 1,
+                            "bordercolor": pal["gauge_border"],
+                            "steps": [
+                                {"range": [0, 40], "color": "rgba(85, 169, 130, 0.16)"},
+                                {"range": [40, 70], "color": "rgba(230, 173, 85, 0.16)"},
+                                {"range": [70, 100], "color": "rgba(225, 111, 100, 0.18)"},
+                            ],
+                            "threshold": {
+                                "line": {"color": pal["gauge_threshold"], "width": 2},
+                                "thickness": 0.8,
+                                "value": (primary.threshold_used * 100) if primary.threshold_used else 50.0,
+                            },
+                        },
+                    )
+                )
+                _style_fig(fig_gauge, height=265)
+                st.plotly_chart(fig_gauge, width="stretch")
 
         with c_col:
-            comp_df = pd.DataFrame(
-                [
-                    {
-                        "Model": r.model_name.replace(" Tuned", ""),
-                        "Status": "Terlambat" if r.predicted_class == 1 else "Tepat Waktu",
-                        "Prob_Delay": round(r.delay_probability * 100, 1),
-                    }
-                    for r in all_results
-                ]
-            )
-            fig_cons = px.bar(
-                comp_df,
-                x="Prob_Delay",
-                y="Model",
-                orientation="h",
-                color="Status",
-                text="Prob_Delay",
-                color_discrete_map={"Terlambat": COLOR_DELAY, "Tepat Waktu": COLOR_SAFE},
-                labels={"Prob_Delay": "P(Terlambat) %", "Model": ""},
-            )
-            fig_cons.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-            fig_cons.update_xaxes(range=[0, 118])
-            fig_cons.update_layout(showlegend=False)
-            _style_fig(fig_cons, height=235, title="Konsensus 3 Model ML")
-            st.plotly_chart(fig_cons, width="stretch")
+            with st.container(border=True, key="card_disp_cons"):
+                comp_df = pd.DataFrame(
+                    [
+                        {
+                            "Model": r.model_name.replace(" Tuned", ""),
+                            "Status": "Terlambat" if r.predicted_class == 1 else "Tepat Waktu",
+                            "Prob_Delay": round(r.delay_probability * 100, 1),
+                        }
+                        for r in all_results
+                    ]
+                )
+                fig_cons = px.bar(
+                    comp_df,
+                    x="Prob_Delay",
+                    y="Model",
+                    orientation="h",
+                    color="Status",
+                    text="Prob_Delay",
+                    color_discrete_map={"Terlambat": COLOR_DELAY, "Tepat Waktu": COLOR_SAFE},
+                    labels={"Prob_Delay": "P(Terlambat) %", "Model": ""},
+                )
+                fig_cons.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+                fig_cons.update_xaxes(range=[0, 118])
+                fig_cons.update_layout(showlegend=False)
+                _style_fig(fig_cons, height=265, title="Konsensus 3 Model ML")
+                st.plotly_chart(fig_cons, width="stretch")
 
-        st.markdown("##### :material/troubleshoot: Atribusi Faktor Pemicu Risiko")
-        for d in diagnostics:
-            st.markdown(
-                f"""
-                <div class="driver-card {d['level']}">
-                    <div class="driver-head">{d['faktor']}</div>
-                    <div class="driver-body">{d['penjelasan']}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    w1, w2, w3 = st.tabs(
-        [
-            ":material/alt_route: Simulasi What-If Alternatif Jalur Kirim",
-            ":material/trending_up: Kurva Sensitivitas Diskon",
-            ":material/data_object: Vektor Input Pipeline (11 Fitur)",
-        ]
-    )
-
-    with w1:
-        routes_df = simulate_route_alternatives(
-            selected_model,
-            raw_input,
-            pipeline=pipelines[selected_model],
-            threshold=th_val,
+    # Row 2: Full-Width Symmetric CSS Grid for Risk Factor Attribution
+    st.write("")
+    with st.container(border=True, key="card_disp_drivers"):
+        st.markdown("##### :material/troubleshoot: Diagnosis Faktor Pemicu Risiko")
+        pill_labels = {
+            "danger": "Risiko Tinggi",
+            "warning": "Perlu Pantauan",
+            "safe": "Kondisi Aman",
+            "neutral": "Standar",
+        }
+        drivers_cards_html = "".join(
+            f'<div class="driver-card {d["level"]}">'
+            f'<div class="driver-top">'
+            f'<span class="driver-head">{d["faktor"]}</span>'
+            f'<span class="driver-pill {d["level"]}">{pill_labels.get(d["level"], "Standar")}</span>'
+            f"</div>"
+            f'<div class="driver-body">{d["penjelasan"]}</div>'
+            f"</div>"
+            for d in diagnostics
         )
-        rc1, rc2 = st.columns([1.25, 1.0])
-        with rc1:
-            st.dataframe(
-                routes_df.rename(
-                    columns={
-                        "Mode_of_Shipment": "Moda Kirim",
-                        "Status_Prediksi": "Prediksi Status",
-                        "Probabilitas_Terlambat_Pct": "Risiko Terlambat (%)",
-                        "Tingkat_Risiko": "Level Risiko",
-                        "Rekomendasi": "Rekomendasi Tindakan",
-                        "Is_Current": "Rute Aktif",
-                    }
-                ),
-                width="stretch",
-                hide_index=True,
-            )
-        with rc2:
-            fig_rt = px.bar(
-                routes_df,
-                x="Mode_of_Shipment",
-                y="Probabilitas_Terlambat_Pct",
-                color="Tingkat_Risiko",
-                text="Probabilitas_Terlambat_Pct",
-                color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
-                labels={"Mode_of_Shipment": "Moda", "Probabilitas_Terlambat_Pct": "P(Terlambat) %"},
-            )
-            fig_rt.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-            fig_rt.update_yaxes(range=[0, 114])
-            _style_fig(fig_rt, height=250, title=f"Perbandingan Koridor ({selected_model})")
-            st.plotly_chart(fig_rt, width="stretch")
+        st.markdown(
+            clean_html(f'<div class="drivers-grid">{drivers_cards_html}</div>'),
+            unsafe_allow_html=True,
+        )
 
-    with w2:
-        sens_df = simulate_discount_sensitivity(
-            selected_model,
-            raw_input,
-            pipeline=pipelines[selected_model],
+    # Row 3: Full-Width What-If Route Cards & Sensitivity Simulator
+    st.write("")
+    with st.container(border=True, key="card_disp_whatif"):
+        w1, w2, w3 = st.tabs(
+            [
+                ":material/alt_route: Simulasi Alternatif Jalur Kirim",
+                ":material/trending_up: Kurva Sensitivitas Diskon",
+                ":material/data_object: Vektor Input Pipeline (11 Fitur)",
+            ]
         )
-        fig_sens = go.Figure()
-        fig_sens.add_trace(
-            go.Scatter(
-                x=sens_df["Discount_offered"],
-                y=sens_df["Probabilitas_Terlambat_Pct"],
-                mode="lines+markers",
-                name="Risiko Terlambat (%)",
-                line={"color": COLOR_PRIMARY, "width": 3},
-                marker={"size": 7},
-            )
-        )
-        fig_sens.add_vline(
-            x=discount_offered,
-            line_dash="dash",
-            line_color=COLOR_DELAY,
-            annotation_text=f"Diskon Aktif ({discount_offered}%)",
-        )
-        fig_sens.update_xaxes(title="Besar Diskon Promo (%)")
-        fig_sens.update_yaxes(title="Probabilitas Terlambat (%)", range=[0, 106])
-        _style_fig(fig_sens, height=280, title=f"Kurva Respons Diskon terhadap Risiko ({selected_model})")
-        st.plotly_chart(fig_sens, width="stretch")
 
-    with w3:
-        st.dataframe(prepared_df, width="stretch", hide_index=True)
+        with w1:
+            routes_df = simulate_route_alternatives(
+                selected_model,
+                raw_input,
+                pipeline=pipelines[selected_model],
+                threshold=th_val,
+            )
+            mode_short = {
+                "Flight": "Udara (Flight)",
+                "Ship": "Laut (Ship)",
+                "Road": "Darat (Road)",
+            }
+            rc1, rc2 = st.columns([1.35, 0.95], gap="medium", vertical_alignment="center")
+            with rc1:
+                route_cards_list: list[str] = []
+                for _, r_row in routes_df.iterrows():
+                    m_code = str(r_row["Mode_of_Shipment"])
+                    r_prob = float(r_row["Probabilitas_Terlambat_Pct"])
+                    r_lvl = str(r_row["Tingkat_Risiko"])
+                    is_cur = bool(r_row["Is_Current"])
+                    r_clr = (
+                        COLOR_DELAY
+                        if r_lvl == "Tinggi"
+                        else (COLOR_WARN if r_lvl == "Sedang" else COLOR_SAFE)
+                    )
+                    r_tier = (
+                        "Delayed • Tinggi"
+                        if r_lvl == "Tinggi"
+                        else ("At Risk • Sedang" if r_lvl == "Sedang" else "On Time • Rendah")
+                    )
+                    cur_cls = " active-route" if is_cur else ""
+                    cur_pill = '<span class="route-active-pill">Aktif</span>' if is_cur else ""
+                    route_cards_list.append(
+                        f'<div class="route-alt-card{cur_cls}">'
+                        f'<div>'
+                        f'<div class="route-alt-head">'
+                        f'<span class="route-alt-mode">{mode_short.get(m_code, m_code)}</span>'
+                        f"{cur_pill}"
+                        f"</div>"
+                        f'<div style="font-family:\'Manrope\',sans-serif; font-size:1.58rem; font-weight:800; color:{r_clr}; line-height:1.15; margin-bottom:4px;">{r_prob:.1f}%</div>'
+                        f'<div style="font-size:0.74rem; font-weight:700; color:{r_clr}; margin-bottom:8px;">{r_tier}</div>'
+                        f"</div>"
+                        f'<div style="font-size:0.75rem; color:var(--text-muted); line-height:1.42; border-top:1px solid var(--border); padding-top:7px;">{r_row["Rekomendasi"]}</div>'
+                        f"</div>"
+                    )
+                st.markdown(
+                    clean_html(f'<div class="routes-grid">{"".join(route_cards_list)}</div>'),
+                    unsafe_allow_html=True,
+                )
+
+            with rc2:
+                fig_rt = px.bar(
+                    routes_df,
+                    x="Mode_of_Shipment",
+                    y="Probabilitas_Terlambat_Pct",
+                    color="Tingkat_Risiko",
+                    text="Probabilitas_Terlambat_Pct",
+                    color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
+                    labels={"Mode_of_Shipment": "Jalur Kirim", "Probabilitas_Terlambat_Pct": "Risiko (%)"},
+                )
+                fig_rt.update_traces(texttemplate="%{text:.1f}%", textposition="outside", width=0.48)
+                fig_rt.update_yaxes(range=[0, 116])
+                fig_rt.update_layout(showlegend=False)
+                _style_fig(fig_rt, height=225, title=f"Perbandingan Risiko Jalur ({selected_model})")
+                st.plotly_chart(fig_rt, width="stretch")
+
+        with w2:
+            sens_df = simulate_discount_sensitivity(
+                selected_model,
+                raw_input,
+                pipeline=pipelines[selected_model],
+            )
+            fig_sens = go.Figure()
+            fig_sens.add_trace(
+                go.Scatter(
+                    x=sens_df["Discount_offered"],
+                    y=sens_df["Probabilitas_Terlambat_Pct"],
+                    mode="lines+markers",
+                    name="Risiko Terlambat (%)",
+                    line={"color": COLOR_PRIMARY, "width": 3},
+                    marker={"size": 7},
+                )
+            )
+            fig_sens.add_vline(
+                x=discount_offered,
+                line_dash="dash",
+                line_color=COLOR_DELAY,
+                annotation_text=f"Diskon Aktif ({discount_offered}%)",
+            )
+            fig_sens.update_xaxes(title="Besar Diskon Promo (%)")
+            fig_sens.update_yaxes(title="Probabilitas Terlambat (%)", range=[0, 106])
+            _style_fig(fig_sens, height=280, title=f"Kurva Respons Diskon terhadap Risiko ({selected_model})")
+            st.plotly_chart(fig_sens, width="stretch")
+
+        with w3:
+            st.dataframe(prepared_df, width="stretch", hide_index=True)

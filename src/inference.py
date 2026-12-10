@@ -392,7 +392,7 @@ def diagnose_risk_factors(raw_input: Mapping[str, Any]) -> list[dict[str, str]]:
             {
                 "faktor": f"Berat Menengah ({weight:,.0f} g)",
                 "level": "neutral",
-                "penjelasan": "Berada di rentang bobot standar 2.500–3.999 g.",
+                "penjelasan": "Berada di rentang bobot standar 2.500-3.999 g.",
             }
         )
 
