@@ -1,6 +1,6 @@
 # PackTrack: Sistem Prediksi Risiko Keterlambatan Pengiriman Paket
 
-Aplikasi web berbasis **Streamlit** untuk memprediksi risiko keterlambatan pengiriman paket e-commerce (*SLA Delay Risk Classification & Manifest Triage*) menggunakan *Supervised Machine Learning* (Tugas Besar IF25-31020 Pembelajaran Mesin, Teknik Informatika ITERA — Kelas RA).
+Aplikasi web berbasis **Streamlit** untuk memprediksi risiko keterlambatan pengiriman paket e-commerce (*SLA Delay Risk Classification & Manifest Triage*) menggunakan *Supervised Machine Learning* (Tugas Besar IF25-31020 Pembelajaran Mesin, Teknik Informatika ITERA, Kelas RA).
 
 ## Tim Pengembang
 | Nama | NIM | Peran |
@@ -12,7 +12,7 @@ Aplikasi web berbasis **Streamlit** untuk memprediksi risiko keterlambatan pengi
 | Aryasatya Widyatna Akbar | 123140164 | Dataset Curation & Exploratory Data Analysis |
 
 ## Sumber & Deskripsi Dataset
-- **Sumber:** Kaggle — *E-Commerce Shipping Data* by Prachi Gopaldasani
+- **Sumber:** Kaggle, *E-Commerce Shipping Data* by Prachi Gopaldasani
 - **Tautan:** https://www.kaggle.com/datasets/prachi13/customer-analytics
 - **File Lokal:** [`data/e-commerce_shipping_data.csv`](data/e-commerce_shipping_data.csv)
 
@@ -21,8 +21,8 @@ Dataset memuat **10.999 baris** data riwayat pengiriman barang pelanggan pada pl
 Pada tahap *feature engineering*, dibentuk 1 fitur tambahan **`Cost_per_gram = Cost_of_the_Product / Weight_in_gms`** (total **11 fitur input** ke dalam pipeline model).
 
 Variabel target adalah biner **`Reached.on.Time_Y.N`** dengan proporsi `59,67%` vs `40,33%`:
-- `1` = Paket terlambat (*Not Reached on Time*) — 6.563 baris
-- `0` = Paket tiba tepat waktu (*Reached on Time*) — 4.436 baris
+- `1` = Paket terlambat (*Not Reached on Time*): 6.563 baris
+- `0` = Paket tiba tepat waktu (*Reached on Time*): 4.436 baris
 
 ## Model Machine Learning & Hasil Evaluasi
 Eksplorasi, *preprocessing*, dan *hyperparameter tuning* (`5-Fold StratifiedKFold`, metrik optimasi `f1`, split `80:20`, `random_state=42`) dilakukan di Google Colab, lalu pipeline terlatih (`.joblib`) diekspor ke folder `models/`.
@@ -34,12 +34,13 @@ Eksplorasi, *preprocessing*, dan *hyperparameter tuning* (`5-Fold StratifiedKFol
 | **Decision Tree Tuned** *(criterion='log_loss')* | 0.6382 | 0.7097 | **0.6664** | 0.6874 | 0.7018 |
 
 ## Fitur Aplikasi Web PackTrack
-Aplikasi dibangun dengan 5 modul interaktif pada navigasi bar atas:
-1. **Cek & Simulasi Resi:** Inspeksi risiko SLA secara *real-time* untuk satu pengiriman, kartu resi digital (*Waybill*), *risk gauge*, konsensus 3 model, atribusi faktor pemicu risiko, simulasi *What-If* jalur pengiriman (`Flight`/`Ship`/`Road`), dan kurva sensitivitas diskon.
-2. **Scanner Manifest:** Pemindaian massal ratusan resi gudang (sampel bawaan 120 resi atau unggah CSV sendiri + template CSV), grafik bottleneck blok gudang, kalibrasi *custom cutoff*, antrean prioritas eskalasi, dan ekspor hasil triase `.csv`.
-3. **Analitik Jaringan:** Eksplorasi EDA interaktif lintas blok gudang, moda transportasi, efek ambang diskon `>10%`, distribusi berat, `Cost_per_gram`, dan matriks korelasi.
-4. **Evaluasi & Threshold Lab:** Benchmark 3 model, kurva ROC & Precision-Recall (`PR-AUC`), *Confusion Matrix*, *Feature Importance Random Forest*, serta simulator *decision threshold* interaktif pada 2.200 data uji.
-5. **Arsitektur & Info Sistem:** Diagram alur pipeline inferensi, kontrak fitur, arsip grafik hasil eksperimen Colab, dan profil tim pengembang.
+Aplikasi dibangun dengan tema **Modern Industrial (Graphite + Muted Orange)** lengkap dengan pengalih **Dark / Light Mode** dan 6 modul interaktif pada navigasi bar atas:
+1. **Beranda:** Halaman utama bergaya website yang menjelaskan fungsi sistem secara ringkas bagi pengunjung baru, ringkasan eksekutif *Shipment Overview*, panduan 3 langkah kerja sistem, dan pintasan langsung ke setiap fitur.
+2. **Cek Risiko Paket:** Inspeksi risiko SLA secara *real-time* untuk satu pengiriman, kartu resi digital (*Waybill*), *risk gauge*, konsensus 3 model, atribusi faktor pemicu risiko, simulasi *What-If* jalur pengiriman (`Flight`/`Ship`/`Road`), dan kurva sensitivitas diskon.
+3. **Scanner Manifest:** Pemindaian massal ratusan resi gudang (sampel bawaan 120 resi atau unggah CSV sendiri + template CSV), grafik bottleneck blok gudang, kalibrasi *custom cutoff*, antrean prioritas eskalasi, dan ekspor hasil triase `.csv`.
+4. **Analitik Data:** Eksplorasi EDA interaktif lintas blok gudang, moda transportasi, efek ambang diskon `>10%`, distribusi berat, `Cost_per_gram`, dan matriks korelasi.
+5. **Evaluasi Model:** Benchmark 3 model, kurva ROC & Precision-Recall (`PR-AUC`), *Confusion Matrix*, *Feature Importance Random Forest*, serta simulator *decision threshold* interaktif pada 2.200 data uji.
+6. **Tentang Sistem:** Diagram alur pipeline inferensi, kontrak fitur, arsip grafik hasil eksperimen Colab, dan profil tim pengembang.
 
 ## Struktur Folder
 ```text
@@ -63,9 +64,10 @@ PackTrack/
 ├── src/
 │   ├── preprocessing.py                     # Validasi 10 fitur & kalkulasi Cost_per_gram
 │   ├── inference.py                         # Loader model, batch scanner, & simulator What-If
-│   └── ui/                                  # Modul tampilan Streamlit (styles, data, 5 views)
+│   └── ui/                                  # Modul tampilan Streamlit (styles, data, 6 views)
 │       ├── styles.py
 │       ├── data.py
+│       ├── home.py
 │       ├── dispatch.py
 │       ├── manifest.py
 │       ├── analytics.py
@@ -102,7 +104,7 @@ pip install -r requirements.txt
 ```
 
 ### 3. Jalankan Aplikasi Streamlit
-**Windows (PowerShell — langsung tanpa perlu aktivasi script):**
+**Windows (PowerShell, langsung tanpa perlu aktivasi script):**
 ```powershell
 .\.venv\Scripts\streamlit.exe run app.py
 ```
