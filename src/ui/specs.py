@@ -6,7 +6,7 @@ import streamlit as st
 
 from src.inference import MODEL_DESCRIPTIONS, get_asset_path
 from src.ui.data import get_metadata
-from src.ui.styles import TEAM_MEMBERS, _section_header
+from src.ui.styles import TEAM_MEMBERS, _section_header, clean_html
 
 # ---------------------------------------------------------------------------
 # View 5: Arsitektur & Info Sistem
@@ -20,40 +20,37 @@ def render_specs_view() -> None:
         "Referensi teknis integrasi model terlatih ke dalam aplikasi web serta arsip grafik hasil pelatihan.",
     )
 
-    p1, p2, p3, p4 = st.columns(4)
     stages = [
         (
-            "Tahap 01 // Akuisisi",
-            "Input Resi & CSV Manifest",
-            "Menerima 10 atribut pengiriman dari kontrol interaktif maupun unggahan CSV manifest gudang.",
+            "Tahap 01 • Input Data",
+            "Resi Satuan & CSV Manifest",
+            "Menerima 10 atribut pengiriman dari form pemeriksaan maupun unggahan file CSV manifest gudang.",
         ),
         (
-            "Tahap 02 // Validasi",
+            "Tahap 02 • Validasi Fitur",
             "src/preprocessing.py",
-            "Memeriksa kontrak kategori case-sensitive, memastikan Weight > 0, dan menghitung Cost_per_gram.",
+            "Memeriksa kesesuaian kategori, memastikan berat paket valid (> 0), dan menghitung rasio Cost_per_gram.",
         ),
         (
-            "Tahap 03 // Transformasi",
+            "Tahap 03 • Transformasi",
             "Pipeline Terlatih (.joblib)",
             "Menjalankan ColumnTransformer (OneHotEncoder + StandardScaler) di dalam Pipeline scikit-learn 1.7.1.",
         ),
         (
-            "Tahap 04 // Keputusan",
-            "Skor SLA & Antrean Triase",
-            "Menghasilkan probabilitas kelas 1, atribusi faktor pemicu, simulasi rute, dan prioritas eskalasi.",
+            "Tahap 04 • Prediksi Risiko",
+            "Skor Risiko & Prioritas",
+            "Menghasilkan probabilitas keterlambatan, kategori On Time / At Risk / Delayed, serta simulasi jalur kirim.",
         ),
     ]
-    for col, (num, title, desc) in zip((p1, p2, p3, p4), stages):
-        col.markdown(
-            f"""
-            <div class="pipe-card">
-                <div class="pipe-num">{num}</div>
-                <div class="pipe-title">{title}</div>
-                <div class="pipe-desc">{desc}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    pipes_html = "".join(
+        f'<div class="pipe-card">'
+        f'<div class="pipe-num">{num}</div>'
+        f'<div class="pipe-title">{title}</div>'
+        f'<div class="pipe-desc">{desc}</div>'
+        f"</div>"
+        for num, title, desc in stages
+    )
+    st.markdown(clean_html(f'<div class="pipes-grid">{pipes_html}</div>'), unsafe_allow_html=True)
 
     st.write("")
     s_left, s_right = st.columns([1.15, 1.0])
@@ -87,13 +84,15 @@ def render_specs_view() -> None:
                 for m in TEAM_MEMBERS
             )
             st.markdown(
-                f"""
-                <div class="team-head-row">
-                    <span class="team-title">Tim Pengembang</span>
-                    <span class="team-class-pill">Pembelajaran Mesin RA</span>
-                </div>
-                {cards_html}
-                """,
+                clean_html(
+                    f"""
+                    <div class="team-head-row">
+                        <span class="team-title">Tim Pengembang</span>
+                        <span class="team-class-pill">Pembelajaran Mesin RA</span>
+                    </div>
+                    {cards_html}
+                    """
+                ),
                 unsafe_allow_html=True,
             )
 
