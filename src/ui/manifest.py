@@ -27,6 +27,7 @@ from src.ui.styles import (
     MODEL_SHORT_LABELS,
     _section_header,
     _stat_card,
+    _stat_grid,
     _style_fig,
 )
 
@@ -175,118 +176,116 @@ def render_manifest_view() -> None:
     n_med = int((scanned_df["Tingkat_Risiko"] == "Sedang").sum())
     n_low = int((scanned_df["Tingkat_Risiko"] == "Rendah").sum())
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.markdown(
-        _stat_card("Total Resi Dipindai", f"{total_pkg:,}", st.session_state["manifest_source_name"], COLOR_PRIMARY),
-        unsafe_allow_html=True,
-    )
-    m2.markdown(
-        _stat_card("Prioritas Eskalasi", f"{n_high:,}", f"{n_high / total_pkg * 100:.1f}% risiko tinggi (>=70%)", COLOR_DELAY),
-        unsafe_allow_html=True,
-    )
-    m3.markdown(
-        _stat_card("Pantauan SLA", f"{n_med:,}", f"{n_med / total_pkg * 100:.1f}% risiko sedang (40-69%)", COLOR_WARN),
-        unsafe_allow_html=True,
-    )
-    m4.markdown(
-        _stat_card("Pengiriman Reguler", f"{n_low:,}", f"{n_low / total_pkg * 100:.1f}% risiko rendah (<40%)", COLOR_SAFE),
+    st.markdown(
+        _stat_grid(
+            [
+                _stat_card("Total Resi Dipindai", f"{total_pkg:,}", st.session_state["manifest_source_name"], COLOR_PRIMARY),
+                _stat_card("Prioritas Eskalasi", f"{n_high:,}", f"{n_high / total_pkg * 100:.1f}% risiko tinggi (>=70%)", COLOR_DELAY),
+                _stat_card("Pantauan SLA", f"{n_med:,}", f"{n_med / total_pkg * 100:.1f}% risiko sedang (40-69%)", COLOR_WARN),
+                _stat_card("Pengiriman Reguler", f"{n_low:,}", f"{n_low / total_pkg * 100:.1f}% risiko rendah (<40%)", COLOR_SAFE),
+            ]
+        ),
         unsafe_allow_html=True,
     )
 
     st.write("")
-    ch1, ch2 = st.columns(2)
+    ch1, ch2 = st.columns(2, gap="medium")
     with ch1:
-        wh_risk = (
-            scanned_df.groupby(["Warehouse_block", "Tingkat_Risiko"], as_index=False)
-            .size()
-            .rename(columns={"size": "Jumlah"})
-        )
-        fig_wh = px.bar(
-            wh_risk,
-            x="Warehouse_block",
-            y="Jumlah",
-            color="Tingkat_Risiko",
-            barmode="stack",
-            color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
-            labels={"Warehouse_block": "Blok Gudang", "Jumlah": "Jumlah Resi", "Tingkat_Risiko": "Risiko"},
-        )
-        _style_fig(fig_wh, height=310, title="Konsentrasi Risiko per Blok Gudang")
-        st.plotly_chart(fig_wh, width="stretch")
+        with st.container(border=True, key="card_manifest_ch1"):
+            wh_risk = (
+                scanned_df.groupby(["Warehouse_block", "Tingkat_Risiko"], as_index=False)
+                .size()
+                .rename(columns={"size": "Jumlah"})
+            )
+            fig_wh = px.bar(
+                wh_risk,
+                x="Warehouse_block",
+                y="Jumlah",
+                color="Tingkat_Risiko",
+                barmode="stack",
+                color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
+                labels={"Warehouse_block": "Blok Gudang", "Jumlah": "Jumlah Resi", "Tingkat_Risiko": "Risiko"},
+            )
+            _style_fig(fig_wh, height=305, title="Konsentrasi Risiko per Blok Gudang")
+            st.plotly_chart(fig_wh, width="stretch")
 
     with ch2:
-        mode_risk = (
-            scanned_df.groupby(["Mode_of_Shipment", "Tingkat_Risiko"], as_index=False)
-            .size()
-            .rename(columns={"size": "Jumlah"})
+        with st.container(border=True, key="card_manifest_ch2"):
+            mode_risk = (
+                scanned_df.groupby(["Mode_of_Shipment", "Tingkat_Risiko"], as_index=False)
+                .size()
+                .rename(columns={"size": "Jumlah"})
+            )
+            fig_md = px.bar(
+                mode_risk,
+                x="Mode_of_Shipment",
+                y="Jumlah",
+                color="Tingkat_Risiko",
+                barmode="group",
+                color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
+                labels={"Mode_of_Shipment": "Moda Transportasi", "Jumlah": "Jumlah Resi", "Tingkat_Risiko": "Risiko"},
+            )
+            _style_fig(fig_md, height=305, title="Sebaran Risiko per Moda Transportasi")
+            st.plotly_chart(fig_md, width="stretch")
+
+    st.write("")
+    with st.container(border=True, key="card_manifest_table"):
+        flt1, flt2, flt3 = st.columns([1.2, 1.1, 0.85], vertical_alignment="bottom")
+        risk_filter = flt1.multiselect(
+            "Filter Level Risiko",
+            options=["Tinggi", "Sedang", "Rendah"],
+            default=["Tinggi", "Sedang", "Rendah"],
         )
-        fig_md = px.bar(
-            mode_risk,
-            x="Mode_of_Shipment",
-            y="Jumlah",
-            color="Tingkat_Risiko",
-            barmode="group",
-            color_discrete_map={"Tinggi": COLOR_DELAY, "Sedang": COLOR_WARN, "Rendah": COLOR_SAFE},
-            labels={"Mode_of_Shipment": "Moda Transportasi", "Jumlah": "Jumlah Resi", "Tingkat_Risiko": "Risiko"},
+        search_id = flt2.text_input("Cari Nomor Resi", placeholder="Contoh: PKT-00")
+        flt3.download_button(
+            "Ekspor Hasil Triase (.csv)",
+            data=scanned_df.to_csv(index=False).encode("utf-8"),
+            file_name="packtrack_hasil_triase_manifest.csv",
+            mime="text/csv",
+            icon=":material/file_save:",
+            type="primary",
+            width="stretch",
         )
-        _style_fig(fig_md, height=310, title="Sebaran Risiko per Moda Transportasi")
-        st.plotly_chart(fig_md, width="stretch")
 
-    flt1, flt2, flt3 = st.columns([1.2, 1.1, 0.85], vertical_alignment="bottom")
-    risk_filter = flt1.multiselect(
-        "Filter Level Risiko",
-        options=["Tinggi", "Sedang", "Rendah"],
-        default=["Tinggi", "Sedang", "Rendah"],
-    )
-    search_id = flt2.text_input("Cari Nomor Resi", placeholder="Contoh: PKT-00")
-    flt3.download_button(
-        "Ekspor Hasil Triase (.csv)",
-        data=scanned_df.to_csv(index=False).encode("utf-8"),
-        file_name="packtrack_hasil_triase_manifest.csv",
-        mime="text/csv",
-        icon=":material/file_save:",
-        type="primary",
-        width="stretch",
-    )
+        view_df = scanned_df[scanned_df["Tingkat_Risiko"].isin(risk_filter)]
+        if search_id.strip():
+            view_df = view_df[view_df["ID_Resi"].str.contains(search_id.strip(), case=False, na=False)]
 
-    view_df = scanned_df[scanned_df["Tingkat_Risiko"].isin(risk_filter)]
-    if search_id.strip():
-        view_df = view_df[view_df["ID_Resi"].str.contains(search_id.strip(), case=False, na=False)]
-
-    display_cols = [
-        "ID_Resi",
-        "Tingkat_Risiko",
-        "Probabilitas_Terlambat_Pct",
-        "Status_Prediksi",
-        "Tindakan_Operasional",
-        "Mode_of_Shipment",
-        "Warehouse_block",
-        "Product_importance",
-        "Discount_offered",
-        "Weight_in_gms",
-        "Cost_of_the_Product",
-        "Cost_per_gram",
-    ]
-    st.dataframe(
-        view_df[display_cols],
-        width="stretch",
-        hide_index=True,
-        column_config={
-            "ID_Resi": st.column_config.TextColumn("Nomor Resi"),
-            "Tingkat_Risiko": st.column_config.TextColumn("Level Risiko"),
-            "Probabilitas_Terlambat_Pct": st.column_config.ProgressColumn(
-                "Probabilitas Terlambat",
-                format="%.1f%%",
-                min_value=0,
-                max_value=100,
-            ),
-            "Status_Prediksi": st.column_config.TextColumn("Status Prediksi"),
-            "Tindakan_Operasional": st.column_config.TextColumn("Tindakan Operasional"),
-            "Mode_of_Shipment": st.column_config.TextColumn("Moda Kirim"),
-            "Warehouse_block": st.column_config.TextColumn("Blok Gudang"),
-            "Product_importance": st.column_config.TextColumn("Prioritas"),
-            "Discount_offered": st.column_config.NumberColumn("Diskon", format="%d%%"),
-            "Weight_in_gms": st.column_config.NumberColumn("Berat", format="%d g"),
-            "Cost_of_the_Product": st.column_config.NumberColumn("Harga", format="$%d"),
-            "Cost_per_gram": st.column_config.NumberColumn("Cost / Gram", format="$%.4f"),
-        },
-    )
+        display_cols = [
+            "ID_Resi",
+            "Tingkat_Risiko",
+            "Probabilitas_Terlambat_Pct",
+            "Status_Prediksi",
+            "Tindakan_Operasional",
+            "Mode_of_Shipment",
+            "Warehouse_block",
+            "Product_importance",
+            "Discount_offered",
+            "Weight_in_gms",
+            "Cost_of_the_Product",
+            "Cost_per_gram",
+        ]
+        st.dataframe(
+            view_df[display_cols],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "ID_Resi": st.column_config.TextColumn("Nomor Resi"),
+                "Tingkat_Risiko": st.column_config.TextColumn("Level Risiko"),
+                "Probabilitas_Terlambat_Pct": st.column_config.ProgressColumn(
+                    "Probabilitas Terlambat",
+                    format="%.1f%%",
+                    min_value=0,
+                    max_value=100,
+                ),
+                "Status_Prediksi": st.column_config.TextColumn("Status Prediksi"),
+                "Tindakan_Operasional": st.column_config.TextColumn("Tindakan Operasional"),
+                "Mode_of_Shipment": st.column_config.TextColumn("Moda Kirim"),
+                "Warehouse_block": st.column_config.TextColumn("Blok Gudang"),
+                "Product_importance": st.column_config.TextColumn("Prioritas"),
+                "Discount_offered": st.column_config.NumberColumn("Diskon", format="%d%%"),
+                "Weight_in_gms": st.column_config.NumberColumn("Berat", format="%d g"),
+                "Cost_of_the_Product": st.column_config.NumberColumn("Harga", format="$%d"),
+                "Cost_per_gram": st.column_config.NumberColumn("Cost / Gram", format="$%.4f"),
+            },
+        )
